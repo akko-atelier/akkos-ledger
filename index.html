@@ -173,4 +173,26 @@ const originalCalRender=render;render=function(){originalCalRender();calRender()
 
 loadSettings();render();setInterval(timerUI,250);
 if(session?.access_token&&session?.refresh_token&&session?.user?.id===localStorage.getItem('ledger04-owner')){unlock();sync();}
+
+// Hall consent return: read the normal Ledger session only after its existing login/sync completes.
+(() => {
+ const requested=new URL(location.href).searchParams.get('hall_link');
+ if(!requested||!(/^(?:manual|[0-9a-f]{32})$/).test(requested))return;
+ const next='./hall-link.html'+(requested==='manual'?'':'?nonce='+encodeURIComponent(requested));
+ const note=document.createElement('div');note.setAttribute('role','status');
+ note.style.cssText='padding:12px 16px;margin:10px 0;border:1px solid #bbcabd;border-radius:10px;background:#e1ece4;color:#173c36;font-size:14px;line-height:1.5';
+ note.textContent='会計の殿堂との連携を準備中です。学習時間アプリの通常のログインと同期を確認して、自動で共有許可画面へ戻ります。';
+ const loginNote=document.createElement('p');loginNote.textContent='会計の殿堂への共有：いつもの学習時間アプリのログインを確認します。';gate.firstElementChild?.prepend(loginNote);
+ document.querySelector('main').prepend(note);
+ let timer;
+ function check(){
+  if(!unlocked||busy)return;
+  const cloudStatus=$('cloudStatus')?.textContent||'';
+  if(!cloudStatus.startsWith('同期済み')&&!cloudStatus.startsWith('変更の競合あり'))return;
+  let s=null;try{s=JSON.parse(localStorage.getItem('ledger04-session')||'null')}catch{}
+  if(!s?.user?.id||s.user.id!==localStorage.getItem('ledger04-owner')||!s.access_token||Number(s.expires_at)<=Date.now()/1000+15)return;
+  clearInterval(timer);note.textContent='ログインを確認しました。共有許可画面へ戻ります…';location.replace(next);
+ }
+ timer=setInterval(check,450);check();
+})();
 </script></body></html>
