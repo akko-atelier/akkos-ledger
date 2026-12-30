@@ -56,14 +56,25 @@ function poseSVG(index,next=false){let p=poses[index];return '<svg class="pose" 
 function poseDemo(index){let p=poses[index];return '<div class="demo"><figure>'+poseSVG(index)+(p.labels?'<figcaption>'+p.labels[0]+'</figcaption>':'')+'</figure>'+(p.next?'<span class="connector">→</span><figure>'+poseSVG(index,true)+'<figcaption>'+p.labels[1]+'</figcaption></figure>':'')+'</div>'}
 let spinning=false, wheelAngle=0;
 function breakState(){if(!data.breaks||!Number.isFinite(data.breaks.baseline)){data.breaks={interval:25,baseline:Math.floor(sum(data.logs)+runningSeconds()),count:0,last:null}}return data.breaks}
+function breakCycle(b){return Array.isArray(b.cycleUsed)?[...new Set(b.cycleUsed.filter(i=>Number.isInteger(i)&&i>=0&&i<breakChoices.length))]:[]}
+function drawBreakChoice(b){
+  let used=breakCycle(b);
+  if(used.length===breakChoices.length)used=[];
+  let available=breakChoices.map((_,i)=>i).filter(i=>!used.includes(i));
+  // Avoid repeating the final result of the previous cycle on the next cycle's first draw.
+  if(!used.length&&available.length>1)available=available.filter(i=>i!==b.last?.index);
+  const idx=available[Math.floor(Math.random()*available.length)];
+  b.cycleUsed=[...used,idx];
+  return idx;
+}
 function breakTotal(){return Math.floor(sum(data.logs)+runningSeconds())}
 function breakRemaining(){let b=breakState();return Math.max(0,b.interval*60-Math.max(0,breakTotal()-b.baseline))}
 function initWheel(){let wheel=$('wheel');wheel.innerHTML=breakChoices.map((c,i)=>{let a=(i+.5)*Math.PI/3;return '<div class="wheel-label" style="left:'+(50+33*Math.sin(a))+'%;top:'+(50-33*Math.cos(a))+'%">'+poseSVG(i)+c.short+'</div>'}).join('')}
 function breakUI(){let b=breakState(),remain=breakRemaining(),ready=remain<=0;$('breakJump').classList.toggle('hidden',!ready||spinning);
-$('breakInterval').value=String(b.interval);$('breakInterval').disabled=spinning;$('breakProgress').style.width=(100*(1-remain/(b.interval*60)))+'%';$('breakRemaining').textContent=ready?'休憩ルーレット解放！':'あと '+fmt(remain);$('breakCount').textContent='休憩 '+b.count+'回';$('spin').disabled=spinning||!ready;$('spin').textContent=spinning?'回転中…':ready?'ルーレットを回す':'勉強すると回せます';$('breakStatus').textContent=ready?'ルーレットで息抜きを選ぼう。':'計測・記録した勉強時間でたまります。';let result=$('breakResult');result.classList.toggle('hidden',!b.last||spinning);if(b.last&&!spinning&&result.dataset.index!==String(b.last.index)){let c=breakChoices[b.last.index];result.dataset.index=String(b.last.index);if(c)result.innerHTML='<b>'+c.name+'</b>'+poseDemo(b.last.index)+c.desc+'<div style="margin-top:4px">疲れていたら普通に休むのもOK。</div><button data-break-stamp="'+b.last.index+'">完了・スタンプを押す</button>'}}
+$('breakInterval').value=String(b.interval);$('breakInterval').disabled=spinning;$('breakProgress').style.width=(100*(1-remain/(b.interval*60)))+'%';$('breakRemaining').textContent=ready?'休憩ルーレット解放！':'あと '+fmt(remain);$('breakCount').textContent='休憩 '+b.count+'回';$('spin').disabled=spinning||!ready;$('spin').textContent=spinning?'回転中…':ready?'ルーレットを回す':'勉強すると回せます';$('breakStatus').textContent=(ready?'ルーレットで息抜きを選ぼう。':'計測・記録した勉強時間でたまります。')+(spinning?'':breakCycle(b).length===breakChoices.length?' 一巡完了！ 次は新しい一巡。':' 一巡まであと'+(breakChoices.length-breakCycle(b).length)+'種類。');let result=$('breakResult');result.classList.toggle('hidden',!b.last||spinning);if(b.last&&!spinning&&result.dataset.index!==String(b.last.index)){let c=breakChoices[b.last.index];result.dataset.index=String(b.last.index);if(c)result.innerHTML='<b>'+c.name+'</b>'+poseDemo(b.last.index)+c.desc+'<div style="margin-top:4px">疲れていたら普通に休むのもOK。</div><button data-break-stamp="'+b.last.index+'">完了・スタンプを押す</button>'}}
 function spinBreak(){let b=breakState();if(spinning||breakRemaining()>0)return;
 if(data.timer?.started){checkpointStudy(true);data.timer.started=null;save()}
-let idx=Math.floor(Math.random()*breakChoices.length);b.baseline=breakTotal();b.count++;b.last={index:idx,date:today()};save();spinning=true;
+let idx=drawBreakChoice(b);b.baseline=breakTotal();b.count++;b.last={index:idx,date:today()};save();spinning=true;
 let target=(360-(idx+.5)*60)%360;
 wheelAngle=wheelAngle+1440+((target-wheelAngle%360+360)%360);$('wheel').style.transform='rotate('+wheelAngle+'deg)';$('wheel').querySelectorAll('.wheel-label').forEach(el=>el.style.transform='translate(-50%,-50%) rotate('+(-wheelAngle)+'deg)');timerUI();breakUI();setTimeout(()=>{spinning=false;breakUI()},2800)}
  
