@@ -520,11 +520,11 @@ const video=$('examEveVideo'),msg=$('examEveMessage'),replay=$('examEveReplay'),
 video.muted=true;video.defaultMuted=true;video.playsInline=true;
 let mediaLoading=null,opening=0,raf=0,studyMinutes=0;
 function ensureAsset(){
- if(window.__akkoExamEveVideoV4)return Promise.resolve(window.__akkoExamEveVideoV4);
+ if(window.__akkoExamEveVideoV5)return Promise.resolve(window.__akkoExamEveVideoV5);
  if(mediaLoading)return mediaLoading;
  mediaLoading=new Promise((resolve,reject)=>{
-  const tag=document.createElement('script');tag.src='./exam-eve-prayer-v4.js';tag.async=true;
-  tag.onload=()=>{if(typeof window.__akkoExamEveVideoV4==='string'&&window.__akkoExamEveVideoV4.startsWith('data:video/mp4;base64,'))resolve(window.__akkoExamEveVideoV4);else{mediaLoading=null;tag.remove();reject(Error('video missing'))}};
+  const tag=document.createElement('script');tag.src='./exam-eve-prayer-v5.js';tag.async=true;
+  tag.onload=()=>{if(typeof window.__akkoExamEveVideoV5==='string'&&window.__akkoExamEveVideoV5.startsWith('data:video/mp4;base64,'))resolve(window.__akkoExamEveVideoV5);else{mediaLoading=null;tag.remove();reject(Error('video missing'))}};
   tag.onerror=()=>{mediaLoading=null;tag.remove();reject(Error('video load failed'))};document.head.append(tag);
  });return mediaLoading;
 }
@@ -544,7 +544,7 @@ $('examEveClose').onclick=()=>dialog.close();
 dialog.addEventListener('close',()=>{++opening;video.pause();cancelAnimationFrame(raf);total.hidden=true;showMessage('');replay.hidden=true});
 video.addEventListener('ended',()=>{replay.textContent='もう一度見る';replay.hidden=false});
 video.addEventListener('error',()=>{if(dialog.open){showMessage('動画を再生できませんでした。');replay.textContent='再試行';replay.hidden=false}});
-replay.onclick=async()=>{if(!window.__akkoExamEveVideoV4){try{showMessage('読み込んでいます。');video.src=await ensureAsset()}catch{showMessage('合格祈願を読み込めませんでした。');return}}play()};
+replay.onclick=async()=>{if(!window.__akkoExamEveVideoV5){try{showMessage('読み込んでいます。');video.src=await ensureAsset()}catch{showMessage('合格祈願を読み込めませんでした。');return}}play()};
 const preview=document.createElement('button');preview.type='button';preview.id='examEvePreview';preview.textContent='試験前日の合格祈願を見る（お試し）';preview.onclick=()=>openScene(true);$('settings').append(preview);
 const homePreview=document.createElement('button');homePreview.type='button';homePreview.id='examEveHome';homePreview.textContent='🌸 合格祈願をもう一度見る';homePreview.hidden=true;homePreview.onclick=()=>openScene(true);$('stats').before(homePreview);
 function isExamEve(exam,day){return /^\d{4}-\d{2}-\d{2}$/.test(exam||'')&&Date.parse(exam)-Date.parse(day)===86400000}
