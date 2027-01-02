@@ -507,7 +507,7 @@ setInterval(refresh,750);refresh();
 #examEveMessage[hidden],#examEveReplay[hidden]{display:none!important}
 #examEvePreview{background:#eadcb9;border:1px solid #cdb47d;color:#59482e}
 #examEveSound{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left))}
-#examEveTotal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;color:#ffe6a4;text-align:center;white-space:nowrap;pointer-events:none;font-family:"Yu Mincho","Noto Serif JP",serif;font-size:clamp(17px,min(8vw,4.5vh),48px);font-weight:500;font-variant-numeric:tabular-nums}
+#examEveTotal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;color:#ffe6a4;text-align:center;white-space:nowrap;pointer-events:none;font-family:"Yu Mincho","Noto Serif JP",serif;font-size:clamp(22px,min(12vw,7.2vh),70px);font-weight:500;font-variant-numeric:tabular-nums}
 #examEveTotal[hidden],#examEveHome[hidden]{display:none!important}
 #examEveHome{display:block;width:100%;margin:8px 0;padding:14px;border-radius:14px;border:1px solid #bda16b;color:#554326;background:#f7ebd0;font-weight:700}
 </style>
@@ -520,17 +520,17 @@ const video=$('examEveVideo'),msg=$('examEveMessage'),replay=$('examEveReplay'),
 video.muted=true;video.defaultMuted=true;video.playsInline=true;
 let mediaLoading=null,opening=0,raf=0,studyMinutes=0;
 function ensureAsset(){
- if(window.__akkoExamEveVideoV5)return Promise.resolve(window.__akkoExamEveVideoV5);
+ if(window.__akkoExamEveVideoV6)return Promise.resolve(window.__akkoExamEveVideoV6);
  if(mediaLoading)return mediaLoading;
  mediaLoading=new Promise((resolve,reject)=>{
-  const tag=document.createElement('script');tag.src='./exam-eve-prayer-v5.js';tag.async=true;
-  tag.onload=()=>{if(typeof window.__akkoExamEveVideoV5==='string'&&window.__akkoExamEveVideoV5.startsWith('data:video/mp4;base64,'))resolve(window.__akkoExamEveVideoV5);else{mediaLoading=null;tag.remove();reject(Error('video missing'))}};
+  const tag=document.createElement('script');tag.src='./exam-eve-prayer-v6.js';tag.async=true;
+  tag.onload=()=>{if(typeof window.__akkoExamEveVideoV6==='string'&&window.__akkoExamEveVideoV6.startsWith('data:video/mp4;base64,'))resolve(window.__akkoExamEveVideoV6);else{mediaLoading=null;tag.remove();reject(Error('video missing'))}};
   tag.onerror=()=>{mediaLoading=null;tag.remove();reject(Error('video load failed'))};document.head.append(tag);
  });return mediaLoading;
 }
 function soundLabel(){sound.textContent=video.muted?'音を出す':'消音';sound.setAttribute('aria-pressed',String(!video.muted))}
 function updateTotal(){const sec=Number(sum(data.logs))+Number(runningSeconds());studyMinutes=Math.max(0,Math.floor((Number.isFinite(sec)?sec:0)/60));total.textContent='計 0時間'}
-function tick(){const t=video.currentTime,visible=dialog.open&&!!video.src&&t>=13.8&&t<16.38;total.hidden=!visible;if(visible){let p=Math.max(0,Math.min(1,(t-13.8)/1.25));let min=p===1?studyMinutes:Math.floor(studyMinutes*(1-(1-p)**2));total.textContent='計 '+Math.floor(min/60).toLocaleString('ja-JP')+'時間'+(min%60?min%60+'分':'')+(p===1?'！':'');let q=Math.max(0,Math.min(1,(t-15.93)/.45));total.style.opacity=String(1-q);total.style.transform='translate(-50%,-50%) scale('+(1-.28*q)+')'}if(dialog.open)raf=requestAnimationFrame(tick)}
+function tick(){const t=video.currentTime,visible=dialog.open&&!!video.src&&t>=17.0&&t<19.58;total.hidden=!visible;if(visible){let p=Math.max(0,Math.min(1,(t-17.0)/1.25));let min=p===1?studyMinutes:Math.floor(studyMinutes*(1-(1-p)**2));total.textContent='計 '+Math.floor(min/60).toLocaleString('ja-JP')+'時間'+(min%60?min%60+'分':'')+(p===1?'！':'');total.style.fontSize=total.textContent.length>10?'clamp(18px,min(8vw,5.5vh),52px)':'';let q=Math.max(0,Math.min(1,(t-19.13)/.45));total.style.opacity=String(1-q);total.style.transform='translate(-50%,-50%) scale('+(1-.28*q)+')'}if(dialog.open)raf=requestAnimationFrame(tick)}
 sound.onclick=()=>{video.muted=!video.muted;soundLabel();if(video.paused&&!video.ended&&video.src)video.play().then(()=>{showMessage('');replay.hidden=true}).catch(()=>{})};
 function showMessage(t){msg.textContent=t;msg.hidden=!t}
 function play(){updateTotal();replay.hidden=true;showMessage('');video.currentTime=0;video.play().catch(()=>{if(!dialog.open)return;replay.textContent='再生する';replay.hidden=false;showMessage('画面下のボタンから再生できます。')})}
@@ -544,7 +544,7 @@ $('examEveClose').onclick=()=>dialog.close();
 dialog.addEventListener('close',()=>{++opening;video.pause();cancelAnimationFrame(raf);total.hidden=true;showMessage('');replay.hidden=true});
 video.addEventListener('ended',()=>{replay.textContent='もう一度見る';replay.hidden=false});
 video.addEventListener('error',()=>{if(dialog.open){showMessage('動画を再生できませんでした。');replay.textContent='再試行';replay.hidden=false}});
-replay.onclick=async()=>{if(!window.__akkoExamEveVideoV5){try{showMessage('読み込んでいます。');video.src=await ensureAsset()}catch{showMessage('合格祈願を読み込めませんでした。');return}}play()};
+replay.onclick=async()=>{if(!window.__akkoExamEveVideoV6){try{showMessage('読み込んでいます。');video.src=await ensureAsset()}catch{showMessage('合格祈願を読み込めませんでした。');return}}play()};
 const preview=document.createElement('button');preview.type='button';preview.id='examEvePreview';preview.textContent='試験前日の合格祈願を見る（お試し）';preview.onclick=()=>openScene(true);$('settings').append(preview);
 const homePreview=document.createElement('button');homePreview.type='button';homePreview.id='examEveHome';homePreview.textContent='🌸 合格祈願をもう一度見る';homePreview.hidden=true;homePreview.onclick=()=>openScene(true);$('stats').before(homePreview);
 function isExamEve(exam,day){return /^\d{4}-\d{2}-\d{2}$/.test(exam||'')&&Date.parse(exam)-Date.parse(day)===86400000}
